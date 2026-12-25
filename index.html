@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2b30">
+  <title>Quebra-cabeça</title>
+  <meta name="description" content="Monte quebra-cabeças no navegador, contra o relógio ou contra um robô.">
+  <link rel="icon" href="icone.svg">
+  <link rel="apple-touch-icon" href="icones/apple-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Quebra-cabeça">
+  <script>
+    // Aplica o tema antes de desenhar a página, para ela não piscar.
+    (() => {
+      let tema = null;
+      try { tema = JSON.parse(localStorage.getItem("quebra-cabeca:preferencias"))?.tema; } catch { /* usa o do aparelho */ }
+      if (tema !== "claro" && tema !== "escuro") tema = matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+      document.documentElement.dataset.tema = tema;
+    })();
+  </script>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-tela="menu" data-pagina="jogar">
+  <svg hidden aria-hidden="true">
+    <symbol id="i-jogar" viewBox="0 0 24 24"><path d="M4 8h5a2.5 2.5 0 1 1 5 0h5v5a2.5 2.5 0 1 0 0 4v3H4z"/></symbol>
+    <symbol id="i-andamento" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-historico" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6v.1M4.5 12v.1M4.5 18v.1"/></symbol>
+    <symbol id="i-recordes" viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.2 4.6 3.7 5M16 6h3.5c0 3-1.2 4.6-3.7 5M12 14v5M8.5 20h7"/></symbol>
+    <symbol id="i-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.6 2.1c-.8.5-1.2.9-1.2 1.8M12 16.4v.1"/></symbol>
+    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-ver" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M4 16l4.5-4.5 4 4 2.5-2.5 5 5"/><path d="M15.5 9v.1"/></symbol>
+    <symbol id="i-dica" viewBox="0 0 24 24"><path d="M9 17c0-2-3-3.4-3-7a6 6 0 0 1 12 0c0 3.6-3 5-3 7zM10 20.5h4"/></symbol>
+    <symbol id="i-pausar" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+    <symbol id="i-tudo" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondas" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="mudo" d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-tema" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+    <symbol id="i-instalar" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M4.5 16v4h15v-4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-foto" viewBox="0 0 24 24"><path d="M12 15V5M8 9l4-4 4 4M4.5 15v4h15v-4"/></symbol>
+  </svg>
+
+  <div id="topo-movel">
+    <button id="abrir-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral"><svg><use href="#i-menu"/></svg></button>
+    <b>Quebra-cabeça</b>
+    <button class="instalar" aria-label="Instalar aplicativo" hidden><svg><use href="#i-instalar"/></svg></button>
+  </div>
+  <div id="cortina"></div>
+
+  <aside id="lateral" aria-label="Barra lateral">
+    <div class="marca"><img src="icone.svg" alt="" width="34" height="34"><b>Quebra-cabeça</b></div>
+    <nav id="navegacao" aria-label="Principal">
+      <a class="item" href="#jogar" title="Novo jogo"><svg><use href="#i-jogar"/></svg><span>Novo jogo</span></a>
+      <a class="item" href="#andamento" title="Em andamento"><svg><use href="#i-andamento"/></svg><span>Em andamento</span><em id="n-salvos" hidden></em></a>
+      <a class="item" href="#historico" title="Histórico"><svg><use href="#i-historico"/></svg><span>Histórico</span></a>
+      <a class="item" href="#recordes" title="Recordes"><svg><use href="#i-recordes"/></svg><span>Recordes</span></a>
+      <a class="item" href="#como-jogar" title="Como jogar"><svg><use href="#i-ajuda"/></svg><span>Como jogar</span></a>
+    </nav>
+    <div id="botoes" role="toolbar" aria-label="Partida">
+      <button class="item" id="voltar" title="Sair da partida (Esc)"><svg><use href="#i-sair"/></svg><span>Sair<i class="longo"> da partida</i></span><kbd>Esc</kbd></button>
+      <button class="item" id="ver" title="Ver imagem"><svg><use href="#i-ver"/></svg><span><i class="longo">Ver </i>imagem</span></button>
+      <button class="item" id="dica" title="Dica (H)"><svg><use href="#i-dica"/></svg><span>Dica</span><kbd>H</kbd></button>
+      <button class="item" id="pausar" title="Pausar"><svg><use href="#i-pausar"/></svg><span>Pausar</span></button>
+      <button class="item" id="ver-tudo" title="Ver tudo (0)"><svg><use href="#i-tudo"/></svg><span>Ver tudo</span><kbd>0</kbd></button>
+      <button class="item" id="ajuda" title="Como jogar"><svg><use href="#i-ajuda"/></svg><span><i class="longo">Como jogar</i><i class="curto">Ajuda</i></span></button>
+    </div>
+    <div id="rodape">
+    <button class="item instalar" title="Instalar aplicativo" hidden><svg><use href="#i-instalar"/></svg><span>Instalar aplicativo</span></button>
+    <button class="item" id="tema" aria-pressed="false" title="Tema escuro"><svg><use href="#i-tema"/></svg><span>Tema escuro</span><i class="interruptor" aria-hidden="true"></i></button>
+    <button class="item" id="som" aria-pressed="true" title="Som"><svg><use href="#i-som"/></svg><span>Som</span><i class="interruptor" aria-hidden="true"></i></button>
+    </div>
+  </aside>
+
+  <main id="menu">
+    <section class="pagina" id="p-jogar" aria-labelledby="t-jogar">
+      <header><h1 id="t-jogar" tabindex="-1">Novo jogo</h1><p>Escolha uma imagem e monte no seu ritmo, ou tente terminar antes do robô.</p></header>
+      <div class="colunas">
+        <div id="cenas" role="radiogroup" aria-label="Imagem"></div>
+        <input id="arquivo" type="file" accept="image/*" hidden>
+        <form id="opcoes">
+          <h2 id="escolhida"></h2>
+          <fieldset><legend>Peças</legend><div class="escolha" id="tamanhos"></div></fieldset>
+          <fieldset><legend>Robô adversário</legend><div class="escolha" id="niveis"></div></fieldset>
+          <label class="chave"><span>Peças viradas<small>Gire cada peça até a posição certa</small></span><input type="checkbox" role="switch" id="girar"></label>
+          <p id="info" role="status"></p>
+          <div id="comecar-linha"><button class="principal" id="comecar">Começar</button><button type="button" class="simples" id="do-zero" hidden>Começar do zero</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="pagina" id="p-andamento" aria-labelledby="t-andamento">
+      <header><h1 id="t-andamento" tabindex="-1">Em andamento</h1><p>Suas partidas ficam salvas neste navegador.</p></header>
+      <ul id="lista-salvos"></ul>
+      <div class="vazio" id="sem-salvos"><p>Nenhuma partida em andamento.</p><a class="principal" href="#jogar">Começar um novo jogo</a></div>
+    </section>
+
+    <section class="pagina" id="p-historico" aria-labelledby="t-historico">
+      <header><h1 id="t-historico" tabindex="-1">Histórico</h1><p>Todas as partidas que você terminou neste navegador, da mais nova para a mais antiga.</p></header>
+      <div id="historico-cheio">
+        <div class="linha-topo"><p id="historico-resumo"></p><button class="simples" id="limpar-historico">Limpar histórico</button></div>
+        <div class="tabela"><table class="historico"><thead><tr><th scope="col">Data</th><th scope="col">Imagem</th><th scope="col">Peças</th><th scope="col">Seu tempo</th><th scope="col">Robô</th><th scope="col">Resultado</th></tr></thead><tbody id="historico-corpo"></tbody></table></div>
+      </div>
+      <div class="vazio" id="sem-historico"><p>Você ainda não terminou nenhuma partida.</p><a class="principal" href="#jogar">Começar um novo jogo</a></div>
+    </section>
+
+    <section class="pagina" id="p-recordes" aria-labelledby="t-recordes">
+      <header><h1 id="t-recordes" tabindex="-1">Recordes</h1><p>Seus melhores tempos sem usar dicas, por imagem e número de peças.</p></header>
+      <div class="escolha" id="filtro-recordes" role="radiogroup" aria-label="Tipo de partida"></div>
+      <div class="tabela"><table><thead id="recordes-topo"></thead><tbody id="recordes-corpo"></tbody></table></div>
+    </section>
+
+    <section class="pagina" id="p-como-jogar" aria-labelledby="t-como-jogar">
+      <header><h1 id="t-como-jogar" tabindex="-1">Como jogar</h1></header>
+      <div id="texto-ajuda"></div>
+    </section>
+  </main>
+
+  <section id="partida" aria-label="Partida">
+    <canvas id="mesa" tabindex="0" role="application" aria-label="Mesa do quebra-cabeça. Tecla N escolhe uma peça, setas movem, R gira, Enter encaixa."></canvas>
+    <div id="barra">
+      <div id="qual"><b id="qual-nome"></b><small id="qual-info"></small></div>
+      <div id="placar">
+        <div class="lado"><span>Você <b id="voce-n"></b></span><i class="trilho"><i id="voce-barra"></i></i></div>
+        <b id="tempo" role="timer" aria-label="Seu tempo">0:00</b>
+        <div class="lado robo"><span>Robô <b id="robo-n"></b></span><i class="trilho"><i id="robo-barra"></i></i></div>
+      </div>
+    </div>
+    <p id="aviso" role="status"></p>
+    <div id="fim" hidden tabindex="-1">
+      <div><h2 id="fim-titulo"></h2><p id="fim-texto"></p></div>
+      <div class="acoes"><button class="principal" id="fim-outro">Escolher outro</button><button class="simples" id="fim-repetir">Jogar de novo</button></div>
+    </div>
+  </section>
+
+  <dialog id="d-pausa" aria-labelledby="t-pausa"><h2 id="t-pausa">Pausado</h2><p>O relógio está parado.</p><button class="principal" data-fechar>Continuar</button></dialog>
+  <dialog id="d-ver" aria-label="Imagem completa"><img id="ver-img" alt=""><button class="principal" data-fechar>Fechar</button></dialog>
+  <dialog id="d-descartar" aria-labelledby="t-descartar"><h2 id="t-descartar">Descartar partida?</h2><p id="descartar-texto"></p><div class="acoes"><button class="simples" data-fechar>Cancelar</button><button class="perigo" id="descartar-sim">Descartar</button></div></dialog>
+  <dialog id="d-instalar" aria-labelledby="t-instalar">
+    <h2 id="t-instalar">Instalar no iPhone ou iPad</h2>
+    <ol>
+      <li>Abra esta página no <b>Safari</b>.</li>
+      <li>Toque em <b>Compartilhar</b>, o quadrado com uma seta para cima.</li>
+      <li>Escolha <b>Adicionar à Tela de Início</b> e confirme.</li>
+    </ol>
+    <p>O aplicativo instalado começa vazio: partidas e recordes do Safari não passam para ele.</p>
+    <button class="principal" data-fechar>Entendi</button>
+  </dialog>
+  <dialog id="d-ajuda" aria-labelledby="t-ajuda">
+    <h2 id="t-ajuda">Como jogar</h2>
+    <div class="conteudo">
+      <ul>
+        <li><b>Arraste</b> uma peça para movê-la. Peças vizinhas se unem quando ficam próximas.</li>
+        <li class="so-girar"><b>Clique ou toque</b> em uma peça para girá-la. Só encaixam peças viradas para o mesmo lado.</li>
+        <li><b>Zoom</b> com a roda do mouse ou com dois dedos. Arraste a mesa para andar por ela.</li>
+        <li>Em telas pequenas, as peças ficam na <b>bandeja</b>: deslize para ver mais e puxe uma para a mesa.</li>
+        <li>Usar <b>dicas</b> é permitido, mas a partida não conta como recorde nem como vitória.</li>
+      </ul>
+      <h3>Atalhos do teclado</h3>
+      <dl class="teclas">
+        <div><dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Escolher peça</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Mover</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>Girar</dd></div>
+        <div><dt><kbd>Enter</kbd></dt><dd>Encaixar</dd></div>
+        <div><dt><kbd>H</kbd></dt><dd>Dica</dd></div>
+        <div><dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom e ver tudo</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Sair da partida</dd></div>
+      </dl>
+    </div>
+    <button class="principal" data-fechar>Entendi</button>
+  </dialog>
+  <p id="fala" class="oculto" role="status"></p>
+  <noscript>Este jogo precisa de JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

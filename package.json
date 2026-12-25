@@ -1,0 +1,12 @@
+{
+  "name": "quebra-cabeca",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Quebra-cabeça para navegador, em português e sem dependências",
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node --test testes/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}
