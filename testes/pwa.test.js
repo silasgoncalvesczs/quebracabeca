@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 const raiz = new URL("../", import.meta.url), texto = (f) => readFileSync(new URL(f, raiz), "utf8");
 
 test("o modo offline guarda todos os arquivos do site, e só os que existem", () => {
-  const lista = [...texto("sw.js").match(/ARQUIVOS = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  const lista = JSON.parse(texto("arquivos.json")).sort();
   const pasta = (p) => readdirSync(new URL(p, raiz)).map((f) => p + f);
   assert.deepEqual(lista, ["./", "icone.svg", "manifest.webmanifest", ...pasta("css/"), ...pasta("icones/"), ...pasta("js/")].sort());
 });

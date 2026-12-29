@@ -41,7 +41,8 @@ O `servidor.js` só serve para rodar no computador. O GitHub Pages não o usa.
 - **iPhone e iPad:** o mesmo botão mostra o caminho pelo Safari (Compartilhar → Adicionar à Tela de Início).
 - A instalação exige HTTPS, que o GitHub Pages já tem, ou `localhost`.
 - Com internet, o jogo busca sempre a versão publicada. Sem internet, ou com a rede lenta, usa a cópia guardada.
-- Ao criar ou remover um arquivo do site, atualize a lista `ARQUIVOS` em `sw.js`. O `npm test` avisa se ela estiver errada.
+- A cópia é trocada só quando o site inteiro chega, e cada página usa uma única versão, sem misturar arquivos.
+- Ao criar ou remover um arquivo do site, atualize a lista em `arquivos.json`. O `npm test` avisa se ela estiver errada.
 
 ## Barra lateral
 
@@ -62,7 +63,7 @@ A largura fica na variável `--lat`, no começo de `css/estilo.css`, e as págin
 npm test
 ```
 
-Cobrem o corte das peças, as regras de encaixe, as dicas, o salvamento, o robô, o clique em peças empilhadas e a lista de arquivos do modo offline.
+Cobrem o corte das peças, as regras de encaixe, as dicas, o salvamento, o robô, o clique em peças empilhadas e o modo offline.
 
 ## Organização
 
@@ -76,7 +77,7 @@ Cobrem o corte das peças, as regras de encaixe, as dicas, o salvamento, o robô
 | `js/partida.js` | Câmera, bandeja, animação e relógio |
 | `js/entrada.js` | Mouse, toque e teclado |
 | `js/main.js` | Barra lateral, páginas, placar, diálogos e salvamento |
-| `js/pwa.js`, `sw.js`, `manifest.webmanifest` | Instalação e uso sem internet |
+| `js/pwa.js`, `sw.js`, `arquivos.json`, `manifest.webmanifest` | Instalação e uso sem internet |
 | `js/armazenamento.js`, `js/sons.js`, `js/util.js` | Apoio |
 
 `corte.js`, `jogo.js` e `robo.js` não dependem do navegador, por isso são testados direto no Node.

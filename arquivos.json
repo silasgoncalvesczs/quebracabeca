@@ -1,0 +1,22 @@
+[
+  "./",
+  "css/estilo.css",
+  "icone.svg",
+  "manifest.webmanifest",
+  "icones/apple-180.png",
+  "icones/icone-192.png",
+  "icones/icone-512.png",
+  "icones/mascara-512.png",
+  "js/armazenamento.js",
+  "js/cenas.js",
+  "js/corte.js",
+  "js/desenho.js",
+  "js/entrada.js",
+  "js/jogo.js",
+  "js/main.js",
+  "js/partida.js",
+  "js/pwa.js",
+  "js/robo.js",
+  "js/sons.js",
+  "js/util.js"
+]
