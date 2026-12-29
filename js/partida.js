@@ -3,7 +3,7 @@ import { limitar, misturar } from "./util.js";
 import { Pecas } from "./desenho.js";
 
 export class Partida {
-  /** avisar(evento) recebe: "inicio", "mudou", "uniu", "fim". medidas() devolve { esq, topo, base } em pixels. */
+  /** avisar(evento) recebe: "inicio", "mudou", "uniu", "fim". medidas() devolve { esq, dir, topo, base } em pixels. */
   constructor({ canvas, jogo, imagem, avisar, medidas }) {
     Object.assign(this, { canvas, jogo, avisar, medidas });
     this.g = canvas.getContext("2d");
@@ -36,13 +36,13 @@ export class Partida {
       if (modo === "bandeja") this.jogo.guardarNaBandeja(); else this.jogo.devolverAMesa();
       this.modo = modo; this.zoomManual = false;
     }
-    const { esq, topo, base } = this.medidas(), tem = this.naBandeja().length > 0;
+    const { esq, dir = 0, topo, base } = this.medidas(), tem = this.naBandeja().length > 0;
     this.bandeja = null;
-    this.area = { x: esq, y: topo, w: W - esq, h: H - topo - base };
+    this.area = { x: esq, y: topo, w: W - esq - dir, h: H - topo - base };
     if (modo === "bandeja" && tem && !this.acabou) {
       if (W > H) {
         const w = limitar(W * 0.24, 150, 230);
-        this.bandeja = { lado: true, x: W - w, y: topo, w, h: H - topo - base, vaga: w / 2, faixas: 2 }; this.area.w -= w;
+        this.bandeja = { lado: true, x: W - dir - w, y: topo, w, h: H - topo - base, vaga: w / 2, faixas: 2 }; this.area.w -= w;
       } else {
         const h = limitar(H * 0.27, 130, 250);
         this.bandeja = { lado: false, x: esq, y: H - base - h, w: W - esq, h, vaga: h / 2, faixas: 2 }; this.area.h -= h;
@@ -96,13 +96,21 @@ export class Partida {
   get livre() { return !this.pausada && !this.acabou && !this.dicaEmCurso; }
   comecar() { if (!this.iniciada) { this.iniciada = true; this.avisar("inicio"); } }
 
+  /** Blocos da mesa, de baixo para cima. O desenho e o clique usam a mesma ordem. */
+  empilhados() {
+    const grupos = new Map();
+    for (const p of this.jogo.pecas) if (!p.bandeja) { if (!grupos.has(p.g)) grupos.set(p.g, []); grupos.get(p.g).push(p); }
+    // blocos grandes por baixo, para não esconder as peças soltas
+    return [...grupos.values()].sort((a, b) => (b.length > 1) - (a.length > 1) || (a.length > 1 ? b.length - a.length : 0) || a[0].z - b[0].z);
+  }
+
   pegarEm(x, y, folga = 0) {
     if (this.sobreBandeja(x, y)) {
       const k = this.naBandeja().findIndex((_, j) => { const [vx, vy] = this.vagaDe(j), m = this.bandeja.vaga / 2; return Math.abs(x - vx) < m && Math.abs(y - vy) < m; });
       return k < 0 ? null : this.naBandeja()[k];
     }
     const [mx, my] = this.paraMesa(x, y); let perto = null;
-    for (const p of [...this.jogo.pecas].filter((q) => !q.bandeja).sort((a, b) => b.z - a.z)) {
+    for (const p of this.empilhados().flat().reverse()) {
       const a = -p.r * Math.PI / 2, dx = mx - p.x, dy = my - p.y;
       if (this.pecas.contem(p.i, dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a))) return p;
       const d = Math.hypot(dx, dy) * this.cam.k, max = this.jogo.corte.u * this.cam.k * 0.5 + folga;
@@ -218,24 +226,23 @@ export class Partida {
       g.fillStyle = this.cores.montagem; g.strokeStyle = this.cores.fio; g.lineWidth = 1.5; g.setLineDash([8, 7]);
       g.beginPath(); g.roundRect(x, y, larg * cam.k, alt * cam.k, 6); g.fill(); g.stroke(); g.setLineDash([]);
     }
-    const grupos = new Map(), naMao = this.preso?.g ?? (this.dicaEmCurso ? jogo.pecas[this.dicaEmCurso.i].g : -1);
-    for (const p of jogo.pecas) if (!p.bandeja) { if (!grupos.has(p.g)) grupos.set(p.g, []); grupos.get(p.g).push(p); }
+    const ordem = this.empilhados(), naMao = this.preso?.g ?? (this.dicaEmCurso ? jogo.pecas[this.dicaEmCurso.i].g : -1);
     const tela = (p) => { const v = this.vis[p.i], [x, y] = this.paraTela(v.x, v.y); return { i: p.i, x, y, a: v.a }; };
     const sel = this.selecao >= 0 ? jogo.pecas[this.selecao] : null;
-    // blocos grandes por baixo, para não esconder as peças soltas
-    const ordem = [...grupos.values()].sort((a, b) => (b.length > 1) - (a.length > 1) || (a.length > 1 ? b.length - a.length : 0) || a[0].z - b[0].z);
     for (const L of ordem) if (L[0].g !== naMao) this.pecas.desenhar(g, L.map(tela), cam.k, { destaque: sel && !sel.bandeja && sel.g === L[0].g ? this.cores.realce : null });
     for (const [i, b] of this.brilho) {
       const p = jogo.pecas[i]; if (p.bandeja) continue; const t = tela(p);
       g.save(); g.globalAlpha = b * 0.35; g.translate(t.x, t.y); g.rotate(t.a); g.scale(cam.k, cam.k); g.fillStyle = "#fff3cf"; g.fill(this.pecas.itens[i].caminho); g.restore();
     }
     if (this.bandeja) this.desenharBandeja(sel);
-    if (grupos.has(naMao)) this.pecas.desenhar(g, grupos.get(naMao).map(tela), cam.k * 1.02, { alta: true });
+    const mao = ordem.find((L) => L[0].g === naMao);
+    if (mao) this.pecas.desenhar(g, mao.map(tela), cam.k * 1.02, { alta: true });
   }
 
   desenharBandeja(sel) {
     const { g, bandeja: b } = this, k = this.escalaBandeja;
-    g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); g.fillStyle = this.cores.bandeja; g.fillRect(b.x, b.y, b.w, b.h);
+    g.fillStyle = this.cores.bandeja; g.fillRect(b.x, b.y, this.W - b.x, b.h); // o fundo vai até a borda, mesmo com recorte na tela
+    g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip();
     this.naBandeja().forEach((p, j) => {
       const [x, y] = this.vagaDe(j); if (x < b.x - b.vaga || x > b.x + b.w + b.vaga || y < b.y - b.vaga || y > b.y + b.h + b.vaga) return;
       this.pecas.desenhar(g, [{ i: p.i, x, y, a: this.vis[p.i].a }], k, { destaque: sel === p ? this.cores.realce : null });

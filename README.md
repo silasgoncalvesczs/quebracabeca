@@ -48,6 +48,11 @@ O `servidor.js` só serve para rodar no computador. O GitHub Pages não o usa.
 - Janelas largas: aberta, com ícones e nomes.
 - Tablets, janelas médias e celular deitado: só ícones.
 - Celular em pé: gaveta que abre pelo botão de menu. Na partida, as ações ficam embaixo, ao alcance do polegar.
+- Celular deitado: na partida, cada ícone mostra o nome da ação.
+
+Em "Novo jogo", o botão Começar fica sempre à vista no celular. Em pé e com pouca altura, as imagens viram uma fila que desliza.
+
+A partida é um passo no histórico do navegador, então o botão Voltar do aparelho sai dela e volta ao menu.
 
 A largura fica na variável `--lat`, no começo de `css/estilo.css`, e as páginas são escolhidas pelo endereço (`#jogar`, `#andamento`, `#historico`, `#recordes`, `#como-jogar`).
 
@@ -57,7 +62,7 @@ A largura fica na variável `--lat`, no começo de `css/estilo.css`, e as págin
 npm test
 ```
 
-Cobrem o corte das peças, as regras de encaixe, as dicas, o salvamento, o robô e a lista de arquivos do modo offline.
+Cobrem o corte das peças, as regras de encaixe, as dicas, o salvamento, o robô, o clique em peças empilhadas e a lista de arquivos do modo offline.
 
 ## Organização
 

@@ -18,7 +18,7 @@ if (!Object.hasOwn(NIVEIS, pref.nivel)) pref.nivel = "calmo";
 som.ligado = pref.som;
 
 let foto = null; // { canvas, larg, alt }: só fica na memória
-let partida = null, robo = null, sessao = null, avisoFim = 0, avisouFalha = false;
+let partida = null, robo = null, sessao = null, avisoFim = 0, avisouFalha = false, saindo = false, destino = null;
 
 const falar = (t) => { $("fala").textContent = t; };
 function avisar(texto, ms = 3500) { $("aviso").textContent = texto; $("aviso").classList.add("on"); clearTimeout(avisoFim); avisoFim = setTimeout(() => $("aviso").classList.remove("on"), ms); }
@@ -69,10 +69,13 @@ function montarMenu() {
     mini.getContext("2d").drawImage(foto.canvas, (480 - w) / 2, (300 - h) / 2, w, h); f.firstElementChild.replaceWith(mini); escolherCena("foto");
   };
 }
+/** No celular em pé as imagens ficam em uma fila que desliza: deixa a escolhida à vista. */
+function mostrarEscolhida() { const C = $("cenas"), b = C.querySelector("[aria-checked=true]"); if (b) C.scrollLeft = b.offsetLeft - (C.clientWidth - b.offsetWidth) / 2; }
 function escolherCena(id) { pref.cena = id; atualizarMenu(); }
 function atualizarMenu() {
   guardarPref();
   for (const b of $("cenas").children) { const on = b.dataset.id === pref.cena; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
+  mostrarEscolhida();
   const { cena, n, girar } = pref, salvo = cena !== "foto" && ler(chaveJogo(cena, n, girar)), rec = cena !== "foto" && ler(chaveRecorde(cena, n, girar));
   $("escolhida").textContent = nomeCena(cena); $("comecar").textContent = salvo ? "Continuar" : "Começar"; $("do-zero").hidden = !salvo;
   const partes = [];
@@ -162,6 +165,7 @@ function mostrarPagina(focar) {
   document.body.dataset.pagina = id; gaveta(false);
   for (const a of $("navegacao").children) if (a.hash === `#${id}`) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   atualizarContador();
+  if (id === "jogar") mostrarEscolhida();
   if (id === "andamento") mostrarSalvos();
   if (id === "historico") mostrarHistorico();
   if (id === "recordes") mostrarRecordes();
@@ -174,7 +178,14 @@ function montarLateral() {
   $("cortina").onclick = () => gaveta(false);
   $("navegacao").onclick = (e) => { if (e.target.closest("a")) gaveta(false); };
   addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("gaveta")) { gaveta(false); $("abrir-menu").focus(); } });
-  addEventListener("hashchange", () => { if (partida) sair(); mostrarPagina(true); });
+  addEventListener("hashchange", () => { if (partida) encerrar(); mostrarPagina(true); });
+  addEventListener("popstate", () => {
+    saindo = false; if (history.state?.partida) return;
+    if (partida) encerrar();
+    if (destino && document.body.dataset.pagina !== destino) location.hash = destino;
+    destino = null;
+  });
+  if (history.state?.partida) history.back(); // a página foi recarregada no meio de uma partida
   $("limpar-historico").onclick = () => confirmar("Limpar histórico?", "A lista de partidas terminadas será apagada. Seus recordes continuam salvos.", "Limpar", () => gravar("historico", []));
   $("descartar-sim").onclick = () => { aoConfirmar?.(); aoConfirmar = null; $("d-descartar").close(); atualizarMenu(); mostrarPagina(true); };
 }
@@ -183,7 +194,8 @@ function montarLateral() {
 function medidas() {
   // no celular em pé, a barra lateral vira uma barra de ações embaixo
   const lat = $("lateral").getBoundingClientRect(), fim = $("fim"), embaixo = lat.top > innerHeight / 2;
-  return { esq: embaixo ? 0 : lat.right, topo: $("barra").getBoundingClientRect().bottom, base: !fim.hidden ? innerHeight - fim.getBoundingClientRect().top + 8 : embaixo ? innerHeight - lat.top : 0 };
+  const dir = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--d")) || 0; // recorte da tela
+  return { esq: embaixo ? 0 : lat.right, dir, topo: $("barra").getBoundingClientRect().bottom, base: !fim.hidden ? innerHeight - fim.getBoundingClientRect().top + 8 : embaixo ? innerHeight - lat.top : 0 };
 }
 function iniciar(doZero) {
   som.acordar();
@@ -198,9 +210,11 @@ function iniciar(doZero) {
   if (salvo && !jogo.importar(salvo.pecas)) salvo = null;
   robo = new Robo(jogo.corte.n, nivel, semente);
   sessao = { cena, n, girar, nivel, semente, eFoto, imagem, alt: eFoto ? "Sua foto" : def.alt, roboAvisou: false, placar: "" };
+  // a partida é um passo no histórico do navegador: o botão Voltar do aparelho volta ao menu
+  if (!history.state?.partida) history.pushState({ partida: true }, "");
   document.body.dataset.tela = "partida"; document.body.classList.remove("terminou"); $("fim").hidden = true;
   gaveta(false); $("qual-nome").textContent = nomeCena(cena); $("qual-info").textContent = `${n} peças, ${girar ? "viradas" : "sem girar"}`;
-  $("partida").classList.toggle("solo", !robo.ativo);
+  $("partida").classList.toggle("solo", !robo.ativo); document.querySelector("#d-ajuda .so-girar").hidden = !girar;
   partida = new Partida({ canvas: $("mesa"), jogo, imagem, avisar: evento, medidas });
   if (salvo) { partida.tempo = Math.max(0, salvo.tempo); partida.dicas = salvo.dicas | 0; partida.iniciada = true; sessao.roboAvisou = partida.tempo >= robo.total; }
   placar(); $("mesa").focus({ preventScroll: true });
@@ -237,7 +251,13 @@ function terminar() {
   $("fim").hidden = false; document.body.classList.add("terminou"); partida.arrumar(); som.tocar("fim");
   const p = partida; setTimeout(() => { if (partida === p) $("fim").focus({ preventScroll: true }); }, 600);
 }
+/** Sai da partida pelo histórico, para o botão Voltar não encontrar um passo sobrando. */
 function sair() {
+  if (saindo) return; // dois toques rápidos sairiam do site
+  if (history.state?.partida) { saindo = true; history.back(); } else encerrar();
+}
+function encerrar() {
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
   if (partida?.preso) partida.soltar(); salvar(); partida = null; $("aviso").classList.remove("on");
   document.body.dataset.tela = "menu"; document.body.classList.remove("terminou"); atualizarMenu(); mostrarPagina(false); $(document.body.dataset.pagina === "jogar" ? "comecar" : `t-${document.body.dataset.pagina}`).focus({ preventScroll: true });
 }
@@ -249,7 +269,7 @@ for (const d of document.querySelectorAll("dialog")) {
   d.querySelector("[data-fechar]").onclick = () => d.close();
 }
 $("voltar").onclick = sair; $("dica").onclick = dica; $("pausar").onclick = () => abrir("d-pausa");
-$("ajuda").onclick = () => { document.querySelector("#d-ajuda .so-girar").hidden = !sessao.girar; abrir("d-ajuda"); };
+$("ajuda").onclick = () => abrir("d-ajuda");
 $("ver-tudo").onclick = () => partida?.verTudo();
 $("ver").onclick = () => { if (!partida) return; $("ver-img").src = sessao.imagem.toDataURL("image/jpeg", 0.88); $("ver-img").alt = sessao.alt; abrir("d-ver"); };
 const mostrarSom = () => $("som").setAttribute("aria-pressed", som.ligado);
@@ -262,7 +282,7 @@ function aplicarTema() {
 }
 $("tema").onclick = () => { pref.tema = document.documentElement.dataset.tema === "escuro" ? "claro" : "escuro"; guardarPref(); aplicarTema(); };
 escuroNoAparelho.addEventListener("change", aplicarTema);
-$("fim-outro").onclick = () => { sair(); location.hash = "jogar"; }; $("fim-repetir").onclick = () => iniciar(true);
+$("fim-outro").onclick = () => { destino = "jogar"; sair(); }; $("fim-repetir").onclick = () => iniciar(true);
 ligarEntrada($("mesa"), () => partida, { falar, acao: (a) => (a === "voltar" ? sair() : dica()) });
 addEventListener("resize", () => partida?.arrumar());
 addEventListener("pagehide", salvar);

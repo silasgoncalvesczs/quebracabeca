@@ -4,7 +4,7 @@
   --acao: #0f6b6b; --acao-forte: #0a5656; --perigo: #b3372a;
   --noite: #0f2b30; --noite-alta: #1c434a; --claro: #eef5f4; --claro-suave: #a5bdbe; --fio: rgba(255, 255, 255, .13);
   --ouro: #ffc24a; --robo: #ff8a70;
-  --lat: 244px; --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --e: env(safe-area-inset-left, 0px);
+  --lat: 244px; --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --e: env(safe-area-inset-left, 0px); --d: env(safe-area-inset-right, 0px);
   --sobre-acao: #fff; --escolhido: #fff; --tracejado: #9fb3b3; --desligado: #93a6a7; --apagado: #6b7f81;
   --mesa: #d6e2e0; --mesa-borda: #bfd0ce; --montagem: rgba(255, 255, 255, .4); --montagem-fio: rgba(15, 43, 48, .38); --bandeja: #a8bebc; --rolagem: rgba(15, 43, 48, .45); --realce: #d06f00;
   color-scheme: light;
@@ -65,7 +65,7 @@ body:not([data-tela=menu]) #menu { display: none; }
 .pagina > header { margin-bottom: 24px; } .pagina > header p { color: var(--suave); margin-top: 4px; }
 
 .colunas { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 28px; align-items: start; }
-#cenas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+#cenas { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
 .cena { display: block; padding: 0; text-align: left; border-radius: 10px; }
 .cena > :first-child { display: block; width: 100%; aspect-ratio: 1.6; border-radius: 10px; object-fit: cover; transition: box-shadow .15s; }
 .cena:hover > :first-child { box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--tracejado); }
@@ -123,7 +123,7 @@ kbd { display: inline-block; font: 12px/18px "Segoe UI", system-ui, sans-serif; 
 #partida { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; color: var(--claro); }
 body:not([data-tela=partida]) #partida { display: none; }
 body[data-tela=partida] { overflow: hidden; overscroll-behavior: none; background: var(--noite); }
-#mesa { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#mesa { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; -webkit-tap-highlight-color: transparent; }
 #barra { position: absolute; left: var(--lat); right: 0; top: 0; min-height: calc(64px + var(--t)); padding: calc(8px + var(--t)) 24px 8px; display: flex; gap: 32px; align-items: center; background: var(--noite); border-left: 1px solid var(--fio); }
 #qual { flex: none; } #qual b, #qual small { display: block; line-height: 1.35; } #qual small { font-size: 13px; color: var(--claro-suave); }
 #placar { flex: 1; max-width: 720px; margin-left: auto; display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: center; font-variant-numeric: tabular-nums; }
@@ -164,11 +164,33 @@ dialog > p { margin: 6px 0 20px; color: var(--suave); } dialog .conteudo { margi
   #barra { min-height: calc(48px + var(--t)); padding-top: calc(4px + var(--t)); padding-bottom: 4px; } #tempo { font-size: 20px; min-width: 56px; } [data-tela=partida] #tema { display: none; } #aviso { top: calc(56px + var(--t)); } #fim { padding: 10px 16px; }
 }
 @media (max-height: 389px) { .item { min-height: 36px; } }
-@media (max-width: 860px) and (min-height: 520px), (max-width: 719px) { .colunas { grid-template-columns: minmax(0, 1fr); } #opcoes { position: static; } }
+@media (max-width: 860px) and (min-height: 520px), (max-width: 539px) { .colunas { grid-template-columns: minmax(0, 1fr); } #opcoes { position: static; } }
 @media (max-width: 860px) {
   .historico :is(th, td) { padding: 12px 9px; } .historico :is(th, td):first-child { padding-left: 16px; } .historico tbody :is(th, .resultado) { white-space: normal; }
   #lista-salvos li { grid-template-columns: 88px minmax(0, 1fr); gap: 10px 14px; } #lista-salvos .avanco, #lista-salvos .acoes { grid-column: 1 / -1; } #lista-salvos .acoes > * { flex: 1; }
-  #qual { display: none; }
+  #qual { display: none; } .terminou #qual { display: block; }
+}
+
+/* celular deitado: imagens de um lado, opções do outro, com "Começar" sempre à vista */
+@media (max-height: 519px) and (min-width: 540px) {
+  :root { --lat: calc(64px + var(--e)); }
+  #lateral { padding-left: calc(8px + var(--e)); padding-right: 8px; }
+  #menu { padding: calc(12px + var(--t)) calc(16px + var(--d)) calc(12px + var(--b)) 16px; } h1 { font-size: 22px; }
+  [data-pagina=jogar] #p-jogar { display: grid; grid-template-columns: minmax(0, 1fr) clamp(256px, 40%, 320px); gap: 8px 18px; align-items: start; } #p-jogar .colunas { display: contents; }
+  #p-jogar > header { margin: 0; } #p-jogar > header p, #escolhida, .chave small { display: none; }
+  #cenas { gap: 10px 12px; } .cena b { padding-top: 5px; font-size: 13px; line-height: 1.35; } .cena[data-id=foto] { grid-template-columns: 64px 1fr; }
+  #opcoes { grid-column: 2; grid-row: 1 / 3; position: sticky; top: calc(12px + var(--t)); max-height: calc(100dvh - 24px - var(--t) - var(--b)); overflow-y: auto; padding: 12px 14px 0; gap: 10px; }
+  #opcoes legend { font-size: 13px; margin-bottom: 4px; } #opcoes .escolha span { min-height: 38px; padding: 0 2px; font-size: 13px; } #info { font-size: 13px; line-height: 1.35; }
+  .chave { min-height: 32px; }
+  #comecar-linha { position: sticky; bottom: 0; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px 0 12px; background: var(--painel); } #comecar-linha button { padding: 0 6px; font-size: 14px; }
+  #barra { min-height: calc(44px + var(--t)); padding-right: calc(18px + var(--d)); }
+  #lista-salvos li { grid-template-columns: 88px minmax(0, 1fr) auto; gap: 4px 14px; padding: 10px 14px; } #lista-salvos canvas { grid-row: 1 / 3; } #lista-salvos .avanco { grid-column: 2; } #lista-salvos .acoes { grid-column: 3; grid-row: 1 / 3; }
+}
+/* na partida, o celular deitado mostra o nome de cada ação embaixo do ícone */
+@media (min-height: 340px) and (max-height: 519px) and (min-width: 540px) {
+  [data-tela=partida] .item { flex-direction: column; gap: 1px; min-height: 44px; } [data-tela=partida] .item svg { width: 20px; height: 20px; }
+  [data-tela=partida] .item span { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font-size: 10px; line-height: 1.3; } [data-tela=partida] .item span::first-letter { text-transform: uppercase; }
+  .item .longo { display: none; } .item .curto { display: inline; }
 }
 
 /* celular em pé: o menu vira gaveta à esquerda e, na partida, as ações vão para baixo */
@@ -190,7 +212,7 @@ dialog > p { margin: 6px 0 20px; color: var(--suave); } dialog .conteudo { margi
 
   #menu { padding: 18px 16px calc(24px + var(--b)); } h1 { font-size: 24px; } .pagina > header { margin-bottom: 16px; }
   #cenas { gap: 12px; } .cena b { padding-top: 6px; font-size: 14px; } .cena[data-id=foto] { grid-template-columns: 72px 1fr; } .colunas { gap: 20px; }
-  #p-jogar { padding-bottom: 76px; } #opcoes { border: 0; padding: 0; background: none; gap: 16px; }
+  #p-jogar { padding-bottom: 76px; } #p-jogar > header p, #escolhida { display: none; } #opcoes { border: 0; padding: 0; background: none; gap: 16px; }
   #comecar-linha { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 10px 16px calc(10px + var(--b)); background: var(--painel); border-top: 1px solid var(--linha); } #comecar-linha button { padding: 0 8px; }
   th, td { padding: 12px 8px; } th:first-child { padding-left: 14px; } td:last-child, th:last-child { padding-right: 14px; } thead .longo { display: none; } tbody th { white-space: normal; }
 
@@ -203,4 +225,13 @@ dialog > p { margin: 6px 0 20px; color: var(--suave); } dialog .conteudo { margi
   #barra { min-height: calc(56px + var(--t)); padding-left: 14px; padding-right: 14px; border: 0; } #placar { gap: 12px; } #tempo { font-size: 21px; min-width: 56px; } .lado { font-size: 13px; }
   #aviso { top: calc(66px + var(--t)); } #fim .acoes { width: 100%; } #fim .acoes button { flex: 1; }
 }
+/* celular em pé com pouca altura: as imagens viram uma fila que desliza, e as opções cabem na mesma tela */
+@media (max-width: 699px) and (min-height: 520px) and (max-height: 799px) {
+  #p-jogar > header { margin-bottom: 6px; } #menu { padding-top: 14px; } .colunas { gap: 10px; }
+  #cenas { display: flex; margin: 0 -16px; padding: 6px 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; } #cenas::-webkit-scrollbar { display: none; }
+  .cena, .cena[data-id=foto] { display: block; flex: 0 0 min(58%, 260px); scroll-snap-align: center; } .cena[data-id=foto] > :first-child { display: grid; } .cena[data-id=foto] > canvas { display: block; } .cena[data-id=foto] b { padding-top: 6px; } .cena[data-id=foto] small { display: none; }
+  #opcoes { gap: 12px; }
+}
+/* só toque, sem teclado: os atalhos não servem */
+@media (hover: none) and (pointer: coarse) { .conteudo h3, .teclas { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
